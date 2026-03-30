@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Career Gap Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0b1a;--surface:rgba(255,255,255,0.03);--border:rgba(255,255,255,0.06);--accent:#6366f1;--text:#e2e4f0;--muted:#6b7094;--sub:#8b8fa3}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans','Segoe UI',system-ui,sans-serif;min-height:100vh}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+
+header{padding:16px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(10,11,26,0.95);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:14}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#a855f7);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;box-shadow:0 0 40px rgba(99,102,241,0.15)}
+.logo-text{font-size:16px;font-weight:700;letter-spacing:-0.3px}
+.logo-sub{font-size:11px;color:var(--muted)}
+nav{display:flex;gap:6px}
+.tab-btn{padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;border:none;background:transparent;color:var(--sub);font-family:inherit}
+.tab-btn.active{background:var(--accent);color:#fff}
+.tab-btn:disabled{opacity:0.35;pointer-events:none}
+
+main{max-width:1200px;margin:0 auto;padding:32px 40px}
+.card{background:var(--surface);border-radius:16px;padding:28px;border:1px solid var(--border);margin-bottom:20px}
+.btn{padding:12px 28px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s}
+.btn:hover{filter:brightness(1.1)}.btn:disabled{opacity:0.4;cursor:not-allowed}
+.btn-ghost{background:rgba(255,255,255,0.06);color:var(--sub)}
+
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;margin:2px 4px 2px 0}
+.score-card{background:var(--surface);border-radius:16px;padding:24px 28px;border:1px solid var(--border);flex:1 1 200px;min-width:180px}
+.score-label{font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px}
+.score-val{font-size:32px;font-weight:700;line-height:1.1}
+.score-sub{font-size:12px;color:var(--muted);margin-top:6px}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.flex-row{display:flex;gap:16px;flex-wrap:wrap}
+
+/* Upload */
+.upload-zone{padding:60px;cursor:pointer;border:2px dashed rgba(255,255,255,0.1);transition:all 0.3s;text-align:center}
+.upload-zone.has-file{border-color:var(--accent);background:rgba(99,102,241,0.05)}
+.upload-zone:hover{border-color:rgba(255,255,255,0.2)}
+.upload-icon{font-size:48px;margin-bottom:16px}
+
+/* Chat */
+.chat-box{height:480px;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.chat-messages{flex:1;overflow-y:auto;padding:24px}
+.chat-msg{display:flex;margin-bottom:16px}
+.chat-msg.user{justify-content:flex-end}
+.chat-bubble{max-width:75%;padding:14px 18px;border-radius:16px;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.chat-bubble.user{background:linear-gradient(135deg,var(--accent),#a855f7)}
+.chat-bubble.assistant{background:rgba(255,255,255,0.05);border:1px solid var(--border)}
+.chat-input-row{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:12px}
+.chat-input{flex:1;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;outline:none;font-family:inherit}
+
+/* Roadmap timeline */
+.timeline-line{position:absolute;left:28px;top:30px;bottom:30px;width:3px;background:linear-gradient(180deg,var(--accent),#a855f7);border-radius:2px}
+.milestone-row{display:flex;gap:24px;margin-bottom:24px;position:relative}
+.milestone-dot{width:56px;height:56px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--accent),#a855f7);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;z-index:1;box-shadow:0 0 20px rgba(99,102,241,0.3);color:#fff}
+.resource-link{font-size:11px;color:var(--accent);text-decoration:none;padding:4px 10px;border-radius:6px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);display:inline-block;margin:2px 4px}
+
+/* Progress bar */
+.progress-track{width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,0.06);margin-top:20px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#a855f7);border-radius:4px;transition:width 1s ease}
+
+/* Loading */
+.loading-overlay{position:fixed;inset:0;background:rgba(10,11,26,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">C</div>
+    <div><div class="logo-text">Career Gap Analyzer</div><div class="logo-sub">AI-Powered Career Intelligence</div></div>
+  </div>
+  <nav id="nav"></nav>
+</header>
+
+<div id="loading" class="loading-overlay hidden">
+  <div class="spinner"></div>
+  <div style="margin-top:16px;color:var(--sub);font-size:14px" id="loading-text">Analyzing...</div>
+</div>
+
+<main id="content"></main>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   State
+   ════════════════════════════════════════════════════════ */
+const API = '/api';
+let state = {
+  tab: 'upload',
+  resume: null,
+  gaps: null,
+  skills: null,
+  roadmap: null,
+  chatMsgs: [],
+  chatSession: null,
+  targetRole: 'Software Engineer',
+  uploadFile: null,
+};
+
+const TABS = [
+  {id:'upload', label:'Upload'},
+  {id:'dashboard', label:'Dashboard'},
+  {id:'skills', label:'Skills'},
+  {id:'chat', label:'AI Mentor'},
+  {id:'roadmap', label:'Roadmap'},
+];
+
+/* ════════════════════════════════════════════════════════
+   Helpers
+   ════════════════════════════════════════════════════════ */
+const $ = s => document.querySelector(s);
+const fmt = d => d ? new Date(d).toLocaleDateString('en-US',{year:'numeric',month:'short'}) : 'Present';
+const gapColor = t => ({Education:'#6366f1',Health:'#f59e0b',Relocation:'#06b6d4',Personal:'#8b5cf6',Unemployment:'#ef4444'}[t]||'#9ca3af');
+const riskInfo = s => s<25?{t:'Low Risk',c:'#10b981'}:s<50?{t:'Moderate',c:'#f59e0b'}:s<75?{t:'High Risk',c:'#f97316'}:{t:'Critical',c:'#ef4444'};
+const badge = (text,color='#6366f1') => `<span class="badge" style="background:${color}20;color:${color};border:1px solid ${color}30">${text}</span>`;
+
+function showLoading(msg='Analyzing...') { $('#loading-text').textContent=msg; $('#loading').classList.remove('hidden'); }
+function hideLoading() { $('#loading').classList.add('hidden'); }
+
+async function api(path, opts={}) {
+  const r = await fetch(API+path, {headers:{'Content-Type':'application/json'}, ...opts});
+  if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.detail||`Error ${r.status}`); }
+  return r.json();
+}
+
+/* ════════════════════════════════════════════════════════
+   API Actions
+   ════════════════════════════════════════════════════════ */
+async function doUpload() {
+  if (!state.uploadFile) return;
+  showLoading('Parsing resume with NLP...');
+  try {
+    const fd = new FormData(); fd.append('file', state.uploadFile);
+    const r = await fetch(API+'/resume/upload', {method:'POST', body:fd});
+    if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.detail||'Upload failed'); }
+    const data = await r.json();
+    state.resume = data.parsed_resume;
+
+    // Auto-run gap and skill analysis
+    $('#loading-text').textContent = 'Detecting career gaps...';
+    state.gaps = await api('/gaps/analyze', {method:'POST', body:JSON.stringify({resume_id:state.resume.id})});
+
+    $('#loading-text').textContent = 'Analyzing skill gaps...';
+    state.skills = await api('/skills/analyze', {method:'POST', body:JSON.stringify({resume_id:state.resume.id, target_role:state.targetRole})});
+
+    $('#loading-text').textContent = 'Generating roadmap...';
+    state.roadmap = await api('/roadmap/generate', {method:'POST', body:JSON.stringify({resume_id:state.resume.id, target_role:state.targetRole, duration:'6_months'})});
+
+    state.tab = 'dashboard';
+    render();
+  } catch(e) { alert('Error: '+e.message); }
+  hideLoading();
+}
+
+async function doChat(msg) {
+  state.chatMsgs.push({role:'user',content:msg});
+  render();
+  try {
+    const data = await api('/chat', {method:'POST', body:JSON.stringify({resume_id:state.resume.id, message:msg, session_id:state.chatSession})});
+    state.chatSession = data.session_id;
+    state.chatMsgs.push({role:'assistant',content:data.response});
+  } catch(e) { state.chatMsgs.push({role:'assistant',content:'Sorry, I encountered an error. Please try again.'}); }
+  render();
+  setTimeout(() => { const el=$('.chat-messages'); if(el) el.scrollTop=el.scrollHeight; }, 50);
+}
+
+async function doSkillAnalysis(role) {
+  if (!state.resume) return;
+  showLoading('Analyzing skills for '+role+'...');
+  try {
+    state.targetRole = role;
+    state.skills = await api('/skills/analyze', {method:'POST', body:JSON.stringify({resume_id:state.resume.id, target_role:role})});
+    render();
+  } catch(e) { alert(e.message); }
+  hideLoading();
+}
+
+async function doRoadmap(duration) {
+  if (!state.resume) return;
+  showLoading('Generating roadmap...');
+  try {
+    state.roadmap = await api('/roadmap/generate', {method:'POST', body:JSON.stringify({resume_id:state.resume.id, target_role:state.targetRole, duration})});
+    render();
+  } catch(e) { alert(e.message); }
+  hideLoading();
+}
+
+/* ════════════════════════════════════════════════════════
+   Chart Rendering
+   ════════════════════════════════════════════════════════ */
+let charts = {};
+function destroyCharts() { Object.values(charts).forEach(c=>c.destroy()); charts={}; }
+
+function renderCharts() {
+  if (!state.resume) return;
+
+  // Timeline bar chart
+  const tlCanvas = document.getElementById('timeline-chart');
+  if (tlCanvas) {
+    const exps = state.resume.work_experience;
+    const gapEntries = state.gaps?.gaps || [];
+    const labels = [...exps.map(e=>e.title), ...gapEntries.map(g=>`Gap (${g.gap_type})`)];
+    const durations = [
+      ...exps.map(e => {
+        if (!e.start_date) return 0;
+        const s=new Date(e.start_date), en=e.end_date?new Date(e.end_date):new Date();
+        return Math.round((en-s)/(1000*60*60*24*30.44));
+      }),
+      ...gapEntries.map(g=>g.duration_months),
+    ];
+    const colors = [...exps.map(()=>'rgba(99,102,241,0.7)'), ...gapEntries.map(g=>gapColor(g.gap_type)+'99')];
+    const borders = [...exps.map(()=>'#6366f1'), ...gapEntries.map(g=>gapColor(g.gap_type))];
+
+    charts.timeline = new Chart(tlCanvas, {
+      type:'bar',
+      data:{labels, datasets:[{label:'Months',data:durations,backgroundColor:colors,borderColor:borders,borderWidth:2,borderRadius:6}]},
+      options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7094',font:{size:10}}},y:{grid:{display:false},ticks:{color:'#8b8fa3',font:{size:10}}}}},
+    });
+  }
+
+  // Skill doughnut
+  const skCanvas = document.getElementById('skill-chart');
+  if (skCanvas && state.skills) {
+    charts.skill = new Chart(skCanvas, {
+      type:'doughnut',
+      data:{labels:['Matched','Missing'],datasets:[{data:[state.skills.matched_skills.length,state.skills.missing_skills.length],backgroundColor:['rgba(99,102,241,0.8)','rgba(239,68,68,0.6)'],borderColor:['#6366f1','#ef4444'],borderWidth:2}]},
+      options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#8b8fa3',font:{size:11},padding:16}}}},
+    });
+  }
+
+  // Similarity line chart
+  const simCanvas = document.getElementById('similarity-chart');
+  if (simCanvas && state.skills) {
+    charts.sim = new Chart(simCanvas, {
+      type:'line',
+      data:{labels:state.skills.matched_skills.map(m=>m.market_skill),datasets:[{label:'Similarity',data:state.skills.matched_skills.map(m=>m.similarity_score),borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.1)',fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:'#6366f1'}]},
+      options:{responsive:true,scales:{y:{min:0,max:1.1,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7094'}},x:{grid:{display:false},ticks:{color:'#8b8fa3',font:{size:10}}}},plugins:{legend:{display:false}}},
+    });
+  }
+}
+
+/* ════════════════════════════════════════════════════════
+   Render Functions
+   ════════════════════════════════════════════════════════ */
+function renderNav() {
+  const nav = $('#nav');
+  nav.innerHTML = TABS.map(t => {
+    const dis = !state.resume && t.id !== 'upload';
+    return `<button class="tab-btn ${state.tab===t.id?'active':''}" ${dis?'disabled':''} onclick="state.tab='${t.id}';render()">${t.label}</button>`;
+  }).join('');
+}
+
+function renderUpload() {
+  return `
+  <div style="max-width:640px;margin:60px auto;text-align:center">
+    <h1 style="font-size:36px;font-weight:800;letter-spacing:-1px;margin-bottom:12px;background:linear-gradient(135deg,#e2e4f0,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Upload Your Resume</h1>
+    <p style="color:var(--muted);font-size:15px;margin-bottom:40px">Drop a PDF or DOCX to get AI-powered career gap analysis, skill matching, and a personalized roadmap.</p>
+    <div class="card upload-zone ${state.uploadFile?'has-file':''}" onclick="document.getElementById('file-input').click()" id="drop-zone">
+      <input id="file-input" type="file" accept=".pdf,.docx" style="display:none" onchange="handleFile(this.files[0])">
+      <div class="upload-icon">${state.uploadFile?'📄':'📁'}</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px">${state.uploadFile?state.uploadFile.name:'Click or drag to upload'}</div>
+      <div style="font-size:12px;color:var(--muted)">Supports PDF and DOCX — Max 10MB</div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:28px">
+      <button class="btn" onclick="doUpload()" ${state.uploadFile?'':'disabled'}>Analyze Resume</button>
+    </div>
+  </div>`;
+}
+
+function scoreCard(label,value,sub,color) {
+  return `<div class="score-card"><div class="score-label">${label}</div><div class="score-val" style="color:${color}">${value}</div>${sub?`<div class="score-sub">${sub}</div>`:''}</div>`;
+}
+
+function renderDashboard() {
+  const r = state.resume, g = state.gaps, s = state.skills;
+  if (!r) return '';
+  const initials = r.name.split(' ').map(n=>n[0]).join('');
+  const ri = riskInfo(g?.risk_score||0);
+
+  return `
+  <!-- Profile -->
+  <div class="card" style="display:flex;align-items:center;gap:24px">
+    <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex-shrink:0;color:#fff">${initials}</div>
+    <div style="flex:1"><h2 style="font-size:22px;font-weight:700">${r.name}</h2><div style="color:var(--muted);font-size:13px;margin-top:4px">${r.email} • ${r.phone}</div>${r.summary?`<p style="color:var(--sub);font-size:13px;margin-top:8px;line-height:1.5">${r.summary}</p>`:''}</div>
+    <div style="text-align:right"><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Experience</div><div style="font-size:24px;font-weight:700;color:#6366f1">${r.work_experience.length} roles</div></div>
+  </div>
+
+  <!-- Score cards -->
+  <div class="flex-row" style="margin-bottom:24px">
+    ${scoreCard('Skills',r.skills.length,'From resume analysis','#6366f1')}
+    ${scoreCard('Career Gaps',g?.gaps.length||0,(g?.total_gap_months?.toFixed(0)||0)+' months total',g?.gaps.length>0?'#f59e0b':'#10b981')}
+    ${scoreCard('Risk Score',g?.risk_score?.toFixed(0)||0,ri.t,ri.c)}
+    ${scoreCard('Skill Match',(s?.match_percentage?.toFixed(0)||'—')+'%','vs '+state.targetRole,'#6366f1')}
+  </div>
+
+  <!-- Charts -->
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Career Timeline</h3><canvas id="timeline-chart"></canvas></div>
+    <div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Skill Coverage</h3><div style="max-width:260px;margin:0 auto"><canvas id="skill-chart"></canvas></div></div>
+  </div>
+
+  <!-- Gaps -->
+  ${g?.gaps.length ? `<div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Detected Career Gaps</h3>
+    ${g.gaps.map(gap=>`
+      <div style="padding:20px;border-radius:12px;margin-bottom:12px;background:rgba(255,255,255,0.02);border:1px solid ${gapColor(gap.gap_type)}30">
+        <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px">
+          <div>${badge(gap.gap_type,gapColor(gap.gap_type))}${badge(gap.duration_months.toFixed(0)+' months','#8b8fa3')}${badge((gap.confidence*100).toFixed(0)+'% confidence','#06b6d4')}</div>
+          <div style="font-size:12px;color:var(--muted)">${fmt(gap.start_date)} — ${fmt(gap.end_date)}</div>
+        </div>
+        <div style="font-size:12px;color:var(--sub);margin-bottom:6px">${gap.context_before} → ${gap.context_after}</div>
+        <div style="font-size:12px;color:#a5b4fc;line-height:1.5">💡 ${gap.recommendation}</div>
+      </div>
+    `).join('')}
+  </div>` : ''}
+
+  <!-- Skills -->
+  <div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:12px">Skills Extracted</h3><div style="display:flex;flex-wrap:wrap;gap:4px">${r.skills.map(s=>badge(s,'#6366f1')).join('')}</div></div>`;
+}
+
+function renderSkills() {
+  const s = state.skills;
+  if (!s) return '<p style="text-align:center;color:var(--muted);padding:60px">Run skill analysis first.</p>';
+
+  const roles = ['Software Engineer','Data Scientist','Product Manager','DevOps Engineer','Frontend Developer','Full Stack Developer','Machine Learning Engineer'];
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <h2 style="font-size:24px;font-weight:800">Skill Gap Analysis</h2>
+    <select onchange="doSkillAnalysis(this.value)" style="padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-family:inherit">
+      ${roles.map(r=>`<option value="${r}" ${r===state.targetRole?'selected':''}>${r}</option>`).join('')}
+    </select>
+  </div>
+
+  <div class="card" style="text-align:center;padding:40px">
+    <div style="font-size:64px;font-weight:800;color:#6366f1;line-height:1">${s.match_percentage.toFixed(0)}%</div>
+    <div style="font-size:14px;color:var(--muted);margin-top:8px">Skill Match for ${s.target_role}</div>
+    <div class="progress-track"><div class="progress-fill" style="width:${s.match_percentage}%"></div></div>
+  </div>
+
+  <div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Similarity Scores</h3><canvas id="similarity-chart"></canvas></div>
+
+  <div class="grid-2">
+    <div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:12px;color:#10b981">✓ Matched (${s.matched_skills.length})</h3>
+      ${s.matched_skills.map(m=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${m.market_skill}</span><span style="color:#10b981;font-weight:600">${(m.similarity_score*100).toFixed(0)}%</span></div>`).join('')}
+    </div>
+    <div class="card"><h3 style="font-size:15px;font-weight:700;margin-bottom:12px;color:#ef4444">✗ Missing (${s.missing_skills.length})</h3>
+      ${s.missing_skills.map(sk=>`
+        <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">${sk.skill}</span>${badge((sk.importance*100).toFixed(0)+'% critical',sk.importance>0.8?'#ef4444':'#f59e0b')}</div>
+          <div style="font-size:11px;color:var(--muted)">${sk.category} • ${sk.difficulty}</div>
+          <div style="margin-top:6px">${sk.learning_resources.slice(0,2).map(r=>`<a href="${r.url}" target="_blank" class="resource-link">📚 ${r.platform}</a>`).join('')}</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+function renderChat() {
+  return `
+  <div style="max-width:800px;margin:0 auto">
+    <h2 style="font-size:24px;font-weight:800;margin-bottom:20px">AI Career Mentor</h2>
+    <div class="card chat-box">
+      <div class="chat-messages">
+        ${state.chatMsgs.length===0?'<div style="text-align:center;padding:60px;color:var(--muted)"><div style="font-size:40px;margin-bottom:12px">🤖</div><div style="font-size:14px">Ask me anything about your career, gaps, or interview prep!</div></div>':''}
+        ${state.chatMsgs.map(m=>`<div class="chat-msg ${m.role}"><div class="chat-bubble ${m.role}">${m.content.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div></div>`).join('')}
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chat-input" placeholder="Ask about your career, gaps, skills..." onkeydown="if(event.key==='Enter'){sendChat()}">
+        <button class="btn" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderRoadmap() {
+  const rm = state.roadmap;
+  if (!rm) return '<p style="text-align:center;color:var(--muted);padding:60px">Generate a roadmap first.</p>';
+
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+    <div><h2 style="font-size:24px;font-weight:800">Career Roadmap</h2><p style="color:var(--muted);font-size:13px;margin-top:4px">${rm.summary}</p></div>
+    <div style="display:flex;gap:8px">
+      <select onchange="doRoadmap(this.value)" style="padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-family:inherit">
+        <option value="3_months" ${rm.duration==='3_months'?'selected':''}>3 Months</option>
+        <option value="6_months" ${rm.duration==='6_months'?'selected':''}>6 Months</option>
+        <option value="12_months" ${rm.duration==='12_months'?'selected':''}>12 Months</option>
+      </select>
+      <a href="/api/roadmap/export/${state.resume?.id}" class="btn" target="_blank">📥 Export PDF</a>
+    </div>
+  </div>
+  <div style="position:relative">
+    <div class="timeline-line"></div>
+    ${rm.milestones.map(m=>`
+      <div class="milestone-row">
+        <div class="milestone-dot">M${m.month}</div>
+        <div class="card" style="flex:1;margin-bottom:0">
+          <h4 style="font-size:15px;font-weight:700;margin-bottom:10px">${m.title}</h4>
+          ${m.skills_to_learn.length?`<div style="margin-bottom:10px"><span style="font-size:11px;color:var(--muted);text-transform:uppercase">Skills: </span>${m.skills_to_learn.map(s=>badge(s)).join('')}</div>`:''}
+          ${m.projects.filter(Boolean).length?`<div style="font-size:12px;color:var(--sub);margin-bottom:8px">🔨 ${m.projects.filter(Boolean).join(', ')}</div>`:''}
+          ${m.expected_outcome?`<div style="font-size:12px;color:#a5b4fc">🎯 ${m.expected_outcome}</div>`:''}
+          ${m.resources.length?`<div style="margin-top:10px">${m.resources.slice(0,3).map(r=>`<a href="${r.url}" target="_blank" class="resource-link">${r.platform}: ${r.title}</a>`).join('')}</div>`:''}
+        </div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+/* ════════════════════════════════════════════════════════
+   Main Render
+   ════════════════════════════════════════════════════════ */
+function render() {
+  destroyCharts();
+  renderNav();
+  const content = $('#content');
+  switch(state.tab) {
+    case 'upload': content.innerHTML = renderUpload(); setupDropZone(); break;
+    case 'dashboard': content.innerHTML = renderDashboard(); break;
+    case 'skills': content.innerHTML = renderSkills(); break;
+    case 'chat': content.innerHTML = renderChat(); break;
+    case 'roadmap': content.innerHTML = renderRoadmap(); break;
+  }
+  // Charts must render after DOM update
+  setTimeout(renderCharts, 50);
+}
+
+/* ════════════════════════════════════════════════════════
+   Event Handlers
+   ════════════════════════════════════════════════════════ */
+function handleFile(f) {
+  if (f) { state.uploadFile = f; render(); }
+}
+
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  if (!input || !input.value.trim()) return;
+  doChat(input.value.trim());
+}
+
+function setupDropZone() {
+  const zone = document.getElementById('drop-zone');
+  if (!zone) return;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('has-file'); });
+  zone.addEventListener('dragleave', () => { if(!state.uploadFile) zone.classList.remove('has-file'); });
+  zone.addEventListener('drop', e => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>

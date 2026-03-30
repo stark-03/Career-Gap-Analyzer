@@ -1,0 +1,82 @@
+version: "3.9"
+
+services:
+  # ── Backend API ──────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/uploads:/app/uploads
+    networks:
+      - career-net
+    restart: unless-stopped
+
+  # ── Frontend (React/Vite) ────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    networks:
+      - career-net
+    restart: unless-stopped
+
+  # ── MongoDB (Chat History) ───────────────────────────
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - career-net
+    restart: unless-stopped
+
+  # ── PostgreSQL (Job Market Data) ─────────────────────
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: career_analyzer
+      POSTGRES_USER: career_user
+      POSTGRES_PASSWORD: career_pass
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./backend/data/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U career_user -d career_analyzer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - career-net
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  pg-data:
+
+networks:
+  career-net:
+    driver: bridge
